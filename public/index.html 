@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DerivPulse — Forex & Contract Trading Terminal</title>
+  <style>
+    :root {
+      --bg: #090d14;
+      --panel: #111824;
+      --panel-2: #162030;
+      --border: #233044;
+      --text: #eef2f7;
+      --muted: #8b9bb4;
+      --accent: #ff444f;
+      --green: #16a34a;
+      --red: #ef4444;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .account-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    select, input, button {
+      font-family: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 0.88rem;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    button:hover { opacity: 0.92; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-green {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+    .btn-red {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: 240px 1fr 310px;
+      gap: 12px;
+      padding: 12px;
+      flex: 1;
+    }
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+    .watchlist-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      margin-bottom: 6px;
+      background: var(--panel-2);
+      border: 1px solid transparent;
+    }
+    .watchlist-item.active {
+      border-color: var(--accent);
+    }
+    .symbol-name { font-weight: 600; font-size: 0.9rem; }
+    .symbol-sub { font-size: 0.75rem; color: var(--muted); }
+    .price-up { color: #4ade80; font-weight: 600; font-size: 0.88rem; }
+    .price-down { color: #f87171; font-weight: 600; font-size: 0.88rem; }
+    .chart-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .live-price {
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    canvas {
+      width: 100%;
+      height: 340px;
+      display: block;
+      background: #0b1019;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .positions-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.84rem;
+    }
+    .positions-table th, .positions-table td {
+      padding: 8px 6px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .positions-table th { color: var(--muted); font-weight: 600; }
+    .field {
+      margin-bottom: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+    }
+    .trade-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 18px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .modal-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .modal-tabs button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .hidden { display: none; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>DerivPulse</span>
+    </div>
+
+    <div class="header-controls">
+      <div class="account-pill">
+        <select id="accountTypeSelect" aria-label="Account Type">
+          <option value="demo">Demo Account</option>
+          <option value="real">Real Account</option>
+        </select>
+        <strong id="balanceDisplay">$10,000.00</strong>
+      </div>
+      <button id="openCashierBtn" type="button">Cashier</button>
+      <button id="openAuthBtn" type="button">Sign In</button>
+      <button id="openAdminBtn" type="button">Admin</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Watchlist -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">Markets</span>
+        <button id="toggleWatchlistBtn" type="button">Hide</button>
+      </div>
+      <div id="watchlistContainer"></div>
+    </section>
+
+    <!-- Chart & Open Contracts -->
+    <section class="card">
+      <div class="chart-meta">
+        <div>
+          <span id="activeSymbolLabel" class="card-title" style="font-size:1.05rem;">EUR/USD</span>
+          <span id="activeCategoryLabel" class="muted" style="margin-left:8px;">Forex Major</span>
+        </div>
+        <div id="livePriceLabel" class="live-price">1.08500</div>
+      </div>
+      <canvas id="priceChart" width="800" height="340"></canvas>
+
+      <div class="card-header" style="margin-top:14px;">
+        <span class="card-title">Open & Recent Contracts</span>
+        <span id="dbSyncBadge" class="muted">Local Mode</span>
+      </div>
+      <table class="positions-table">
+        <thead>
+          <tr>
+            <th>Market</th>
+            <th>Type</th>
+            <th>Stake</th>
+            <th>P/L</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="positionsBody"></tbody>
+      </table>
+    </section>
+
+    <!-- Order Ticket -->
+    <aside class="card">
+      <div class="card-header">
+        <span class="card-title">Contract Order</span>
+      </div>
+      <div class="field">
+        <label for="contractMode">Contract Type</label>
+        <select id="contractMode">
+          <option value="Multiplier">Multiplier (x10)</option>
+          <option value="Digital">Digital Rise / Fall</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="stakeInput">Stake (USD)</label>
+        <input id="stakeInput" type="number" min="1" step="1" value="25" />
+      </div>
+      <div class="field" id="multiplierField">
+        <label for="multiplierSelect">Multiplier</label>
+        <select id="multiplierSelect">
+          <option value="10">10x</option>
+          <option value="20">20x</option>
+          <option value="50">50x</option>
+        </select>
+      </div>
+      <div class="trade-actions">
+        <button id="buyUpBtn" class="btn-green" type="button">Buy / Rise</button>
+        <button id="buyDownBtn" class="btn-red" type="button">Sell / Fall</button>
+      </div>
+      <div id="orderStatus" class="status-msg"></div>
+    </aside>
+  </main>
+
+  <!-- Cashier Modal -->
+  <div id="cashierModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="card-header">
+        <span class="card-title">Real Account Cashier</span>
+        <button id="closeCashierBtn" type="button">Close</button>
+      </div>
+      <div class="field">
+        <label for="cashierAction">Action</label>
+        <select id="cashierAction">
+          <option value="deposit">Deposit</option>
+          <option value="withdraw">Withdraw</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="paymentMethod">Payment Method</label>
+        <select id="paymentMethod">
+          <option value="card">Debit / Credit Card (Luhn Check)</option>
+          <option value="mpesa">M-Pesa Mobile (+254...)</option>
+          <option value="usdt">USDT (TRC20)</option>
+        </select>
+      </div>
+      <div class="field" id="cardField">
+        <label for="cardNumberInput">Card Number</label>
+        <input id="cardNumberInput" type="text" placeholder="4532 0151 1283 0366" />
+      </div>
+      <div class="field hidden" id="mpesaField">
+        <label for="mpesaPhoneInput">M-Pesa Phone Number</label>
+        <input id="mpesaPhoneInput" type="text" placeholder="+254712345678" />
+      </div>
+      <div class="field hidden" id="usdtField">
+        <label for="usdtAddressInput">TRC20 Wallet Address</label>
+        <input id="usdtAddressInput" type="text" placeholder="T..." />
+      </div>
+      <div class="field">
+        <label for="cashierAmount">Amount (USD)</label>
+        <input id="cashierAmount" type="number" min="1" step="0.01" value="50" />
+      </div>
+      <button id="submitCashierBtn" class="btn-primary" style="width:100%;" type="button">Confirm Transaction</button>
+      <div id="cashierStatus" class="status-msg"></div>
+    </div>
+  </div>
+
+  <!-- Auth & Admin Modal -->
+  <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="card-header">
+        <span id="authModalTitle" class="card-title">Trader Sign In</span>
+        <button id="closeAuthBtn" type="button">Close</button>
+      </div>
+      <div class="modal-tabs" id="traderAuthTabs">
+        <button id="tabEmailBtn" class="active" type="button">Email</button>
+        <button id="tabGoogleBtn" type="button">Google</button>
+        <button id="tabPhoneBtn" type="button">Phone OTP</button>
+      </div>
+
+      <div id="traderFormSection">
+        <div class="field">
+          <label id="authIdLabel" for="authIdentifier">Email Address</label>
+          <input id="authIdentifier" type="text" placeholder="trader@example.com" />
+        </div>
+        <div class="field">
+          <label for="authName">Display Name (Optional)</label>
+          <input id="authName" type="text" placeholder="Alex Trader" />
+        </div>
+        <button id="submitTraderAuthBtn" class="btn-primary" style="width:100%;" type="button">Continue</button>
+        <button id="signOutTraderBtn" class="hidden" style="width:100%;margin-top:8px;" type="button">Sign Out</button>
+      </div>
+
+      <div id="adminFormSection" class="hidden">
+        <div class="field">
+          <label for="adminEmail">Admin Email</label>
+          <input id="adminEmail" type="email" value="Jaredtindi1@gmail.com" />
+        </div>
+        <div class="field">
+          <label for="adminPassword">Admin Password</label>
+          <input id="adminPassword" type="password" placeholder="Enter admin password" />
+        </div>
+        <button id="submitAdminAuthBtn" class="btn-primary" style="width:100%;" type="button">Verify Admin</button>
+      </div>
+
+      <div id="authStatus" class="status-msg"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'derivpulse_state_v1';
+
+    const MARKETS = [
+      { symbol: 'EUR/USD', name: 'Forex Major', price: 1.0850, decimals: 5, vol: 0.0004 },
+      { symbol: 'GBP/USD', name: 'Forex Major', price: 1.2720, decimals: 5, vol: 0.0005 },
+      { symbol: 'USD/JPY', name: 'Forex Major', price: 154.35, decimals: 3, vol: 0.08 },
+      { symbol: 'XAU/USD', name: 'Commodities', price: 2645.0, decimals: 2, vol: 1.8 }
+    ];
+
+    const state = {
+      activeSymbol: 'EUR/USD',
+      accountType: 'demo',
+      demoBalance: 10000.0,
+      realBalance: 0.0,
+      trader: null,
+      positions: [],
+      series: {}
+    };
+
+    MARKETS.forEach((m) => {
+      state.series[m.symbol] = Array.from({ length: 60 }, (_, i) => {
+        const wave = Math.sin(i * 0.25) * m.vol * 8;
+        return Number((m.price + wave).toFixed(m.decimals));
+      });
+    });
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        accountType: state.accountType,
+        demoBalance: state.demoBalance,
+        realBalance: state.realBalance,
+        trader: state.trader,
+        positions: state.positions
+      }));
+    }
+
+    function loadLocal() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!raw) return;
+        if (raw.accountType) state.accountType = raw.accountType;
+        if (typeof raw.demoBalance === 'number') state.demoBalance = raw.demoBalance;
+        if (typeof raw.realBalance === 'number') state.realBalance = raw.realBalance;
+        if (raw.trader) state.trader = raw.trader;
+        if (Array.isArray(raw.positions)) state.positions = raw.positions;
+      } catch (_) {}
+    }
+
+    async function syncBalancesToServer() {
+      saveLocal();
+      if (!state.trader || !state.trader.identifier) return;
+      try {
+        await fetch('/api/traders/balances', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            identifier: state.trader.identifier,
+            demoBalance: Number(state.demoBalance.toFixed(2)),
+            realBalance: Number(state.realBalance.toFixed(2))
+          })
+        });
+      } catch (_) {}
+    }
+
+    function getActiveMarket() {
+      return MARKETS.find((m) => m.symbol === state.activeSymbol) || MARKETS[0];
+    }
+
+    function getCurrentBalance() {
+      return state.accountType === 'demo' ? state.demoBalance : state.realBalance;
+    }
+
+    function setCurrentBalance(nextVal) {
+      const rounded = Number(Math.max(0, nextVal).toFixed(2));
+      if (state.accountType === 'demo') state.demoBalance = rounded;
+      else state.realBalance = rounded;
+      syncBalancesToServer();
+      renderHeader();
+    }
+
+    function renderHeader() {
+      document.getElementById('accountTypeSelect').value = state.accountType;
+      document.getElementById('balanceDisplay').textContent =
+        '$' + getCurrentBalance().toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      const authBtn = document.getElementById('openAuthBtn');
+      authBtn.textContent = state.trader ? state.trader.name : 'Sign In';
+      document.getElementById('dbSyncBadge').textContent = state.trader ? 'Synced to Neon' : 'Local Mode';
+    }
+
+    function renderWatchlist() {
+      const container = document.getElementById('watchlistContainer');
+      container.innerHTML = '';
+      MARKETS.forEach((m) => {
+        const prices = state.series[m.symbol];
+        const latest = prices[prices.length - 1];
+        const prev = prices[prices.length - 2] || latest;
+        const up = latest >= prev;
+
+        const row = document.createElement('div');
+        row.className = 'watchlist-item' + (m.symbol === state.activeSymbol ? ' active' : '');
+        row.innerHTML = `
+          <div>
+            <div class="symbol-name">${m.symbol}</div>
+            <div class="symbol-sub">${m.name}</div>
+          </div>
+          <div class="${up ? 'price-up' : 'price-down'}">${latest.toFixed(m.decimals)}</div>
+        `;
+        row.addEventListener('click', () => {
+          state.activeSymbol = m.symbol;
+          renderWatchlist();
+          renderChart();
+        });
+        container.appendChild(row);
+      });
+    }
+
+    function renderChart() {
+      const market = getActiveMarket();
+      const prices = state.series[market.symbol];
+      const latest = prices[prices.length - 1];
+      const prev = prices[prices.length - 2] || latest;
+
+      document.getElementById('activeSymbolLabel').textContent = market.symbol;
+      document.getElementById('activeCategoryLabel').textContent = market.name;
+      const priceEl = document.getElementById('livePriceLabel');
+      priceEl.textContent = latest.toFixed(market.decimals);
+      priceEl.style.color = latest >= prev ? '#4ade80' : '#f87171';
+
+      const canvas = document.getElementById('priceChart');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const min = Math.min(...prices);
+      const max = Math.max(...prices);
+      const span = max - min || 1;
+      const pad = 24;
+
+      ctx.strokeStyle = '#1d293b';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad + ((h - pad * 2) * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = latest >= prev ? '#4ade80' : '#f87171';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      prices.forEach((p, idx) => {
+        const x = pad + ((w - pad * 2) * idx) / (prices.length - 1);
+        const y = h - pad - ((p - min) / span) * (h - pad * 2);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function renderPositions() {
+      const tbody = document.getElementById('positionsBody');
+      tbody.innerHTML = '';
+      if (!state.positions.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="muted">No contracts yet.</td></tr>';
+        return;
+      }
+      state.positions.forEach((pos) => {
+        const tr = document.createElement('tr');
+        const plColor = pos.pnl >= 0 ? '#4ade80' : '#f87171';
+        tr.innerHTML = `
+          <td>${pos.symbol}</td>
+          <td>${pos.mode} (${pos.side})</td>
+          <td>$${pos.stake.toFixed(2)}</td>
+          <td style="color:${plColor};font-weight:600;">${pos.pnl >= 0 ? '+' : ''}$${pos.pnl.toFixed(2)}</td>
+          <td>${pos.open ? '<button data-close="' + pos.id + '" type="button">Close</button>' : '<span class="muted">Closed</span>'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('button[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => closePosition(btn.getAttribute('data-close')));
+      });
+    }
+
+    function placeOrder(side) {
+      const stake = Number(document.getElementById('stakeInput').value);
+      const mode = document.getElementById('contractMode').value;
+      const mult = Number(document.getElementById('multiplierSelect').value);
+      const market = getActiveMarket();
+      const statusEl = document.getElementById('orderStatus');
+
+      if (!stake || stake <= 0) {
+        statusEl.textContent = 'Enter a valid stake greater than $0.';
+        return;
+      }
+      if (stake > getCurrentBalance()) {
+        statusEl.textContent = `Insufficient ${state.accountType.toUpperCase()} balance.`;
+        return;
+      }
+
+      setCurrentBalance(getCurrentBalance() - stake);
+      const entryPrice = state.series[market.symbol][state.series[market.symbol].length - 1];
+      state.positions.unshift({
+        id: String(Date.now()) + Math.random().toString(36).slice(2, 6),
+        symbol: market.symbol,
+        mode,
+        side,
+        stake,
+        mult: mode === 'Multiplier' ? mult : 1,
+        entryPrice,
+        pnl: 0,
+        open: true,
+        accountType: state.accountType
+      });
+      saveLocal();
+      renderPositions();
+      statusEl.textContent = `Opened ${mode} ${side} on ${market.symbol} for $${stake.toFixed(2)}.`;
+    }
+
+    function closePosition(id) {
+      const pos = state.positions.find((p) => p.id === id && p.open);
+      if (!pos) return;
+      pos.open = false;
+      const payout = Math.max(0, pos.stake + pos.pnl);
+      if (pos.accountType === 'demo') state.demoBalance = Number((state.demoBalance + payout).toFixed(2));
+      else state.realBalance = Number((state.realBalance + payout).toFixed(2));
+      syncBalancesToServer();
+      renderHeader();
+      renderPositions();
+    }
+
+    function luhnCheck(numStr) {
+      const digits = numStr.replace(/\D/g, '');
+      if (digits.length < 12) return false;
+      let sum = 0;
+      let shouldDouble = false;
+      for (let i = digits.length - 1; i >= 0; i--) {
+        let d = Number(digits[i]);
+        if (shouldDouble) {
+          d *= 2;
+          if (d > 9) d -= 9;
+        }
+        sum += d;
+        shouldDouble = !shouldDouble;
+      }
+      return sum % 10 === 0;
+    }
+
+    // Tick simulation
+    setInterval(() => {
+      MARKETS.forEach((m) => {
+        const arr = state.series[m.symbol];
+        const prev = arr[arr.length - 1];
+        const delta = (Math.random() - 0.495) * m.vol * 2;
+        const next = Number(Math.max(0.0001, prev + delta).toFixed(m.decimals));
+        arr.push(next);
+        if (arr.length > 80) arr.shift();
+      });
+
+      state.positions.forEach((pos) => {
+        if (!pos.open) return;
+        const arr = state.series[pos.symbol];
+        const cur = arr[arr.length - 1];
+        const pct = (cur - pos.entryPrice) / (pos.entryPrice || 1);
+        const dir = pos.side === 'Buy' ? 1 : -1;
+        const rawPnl = pos.stake * pct * dir * pos.mult * 25;
+        pos.pnl = Number(Math.max(-pos.stake, Math.min(pos.stake * 3, rawPnl)).toFixed(2));
+      });
+
+      renderWatchlist();
+      renderChart();
+      renderPositions();
+    }, 1500);
+
+    // Event bindings
+    document.getElementById('accountTypeSelect').addEventListener('change', (e) => {
+      state.accountType = e.target.value;
+      saveLocal();
+      renderHeader();
+    });
+
+    document.getElementById('toggleWatchlistBtn').addEventListener('click', (e) => {
+      const list = document.getElementById('watchlistContainer');
+      const hidden = list.classList.toggle('hidden');
+      e.target.textContent = hidden ? 'Show' : 'Hide';
+    });
+
+    document.getElementById('contractMode').addEventListener('change', (e) => {
+      document.getElementById('multiplierField').classList.toggle('hidden', e.target.value !== 'Multiplier');
+    });
+
+    document.getElementById('buyUpBtn').addEventListener('click', () => placeOrder('Buy'));
+    document.getElementById('buyDownBtn').addEventListener('click', () => placeOrder('Sell'));
+
+    // Cashier modal
+    const cashierModal = document.getElementById('cashierModal');
+    document.getElementById('openCashierBtn').addEventListener('click', () => {
+      document.getElementById('cashierStatus').textContent = '';
+      cashierModal.classList.add('open');
+    });
+    document.getElementById('closeCashierBtn').addEventListener('click', () => cashierModal.classList.remove('open'));
+
+    document.getElementById('paymentMethod').addEventListener('change', (e) => {
+      const v = e.target.value;
+      document.getElementById('cardField').classList.toggle('hidden', v !== 'card');
+      document.getElementById('mpesaField').classList.toggle('hidden', v !== 'mpesa');
+      document.getElementById('usdtField').classList.toggle('hidden', v !== 'usdt');
+    });
+
+    document.getElementById('submitCashierBtn').addEventListener('click', () => {
+      const action = document.getElementById('cashierAction').value;
+      const method = document.getElementById('paymentMethod').value;
+      const amount = Number(document.getElementById('cashierAmount').value);
+      const statusEl = document.getElementById('cashierStatus');
+
+      if (!amount || amount <= 0) {
+        statusEl.textContent = 'Enter a valid amount.';
+        return;
+      }
+      if (method === 'card' && !luhnCheck(document.getElementById('cardNumberInput').value)) {
+        statusEl.textContent = 'Invalid card number (failed Luhn check).';
+        return;
+      }
+      if (method === 'mpesa' && !/^\+?\d{10,15}$/.test(document.getElementById('mpesaPhoneInput').value.trim())) {
+        statusEl.textContent = 'Enter a valid M-Pesa phone number (e.g. +254712345678).';
+        return;
+      }
+      if (method === 'usdt' && !/^T[a-zA-Z0-9]{33}$/.test(document.getElementById('usdtAddressInput').value.trim())) {
+        statusEl.textContent = 'Enter a valid TRC20 address starting with T.';
+        return;
+      }
+
+      if (action === 'deposit') {
+        state.realBalance = Number((state.realBalance + amount).toFixed(2));
+        statusEl.textContent = `Deposited $${amount.toFixed(2)} into Real account.`;
+      } else {
+        if (amount > state.realBalance) {
+          statusEl.textContent = 'Insufficient Real account balance.';
+          return;
+        }
+        state.realBalance = Number((state.realBalance - amount).toFixed(2));
+        statusEl.textContent = `Withdrew $${amount.toFixed(2)} from Real account.`;
+      }
+      syncBalancesToServer();
+      renderHeader();
+    });
+
+    // Auth & Admin modal
+    const authModal = document.getElementById('authModal');
+    let authProvider = 'Email';
+
+    document.getElementById('openAuthBtn').addEventListener('click', () => {
+      document.getElementById('authModalTitle').textContent = 'Trader Sign In';
+      document.getElementById('traderAuthTabs').classList.remove('hidden');
+      document.getElementById('traderFormSection').classList.remove('hidden');
+      document.getElementById('adminFormSection').classList.add('hidden');
+      document.getElementById('signOutTraderBtn').classList.toggle('hidden', !state.trader);
+      document.getElementById('authStatus').textContent = '';
+      authModal.classList.add('open');
+    });
+
+    document.getElementById('openAdminBtn').addEventListener('click', () => {
+      document.getElementById('authModalTitle').textContent = 'Server Admin Login';
+      document.getElementById('traderAuthTabs').classList.add('hidden');
+      document.getElementById('traderFormSection').classList.add('hidden');
+      document.getElementById('adminFormSection').classList.remove('hidden');
+      document.getElementById('authStatus').textContent = '';
+      authModal.classList.add('open');
+    });
+
+    document.getElementById('closeAuthBtn').addEventListener('click', () => authModal.classList.remove('open'));
+
+    function setAuthTab(provider, label, placeholder) {
+      authProvider = provider;
+      document.querySelectorAll('#traderAuthTabs button').forEach((b) => b.classList.remove('active'));
+      document.getElementById('authIdLabel').textContent = label;
+      const input = document.getElementById('authIdentifier');
+      input.placeholder = placeholder;
+    }
+
+    document.getElementById('tabEmailBtn').addEventListener('click', (e) => {
+      setAuthTab('Email', 'Email Address', 'trader@example.com');
+      e.target.classList.add('active');
+    });
+    document.getElementById('tabGoogleBtn').addEventListener('click', (e) => {
+      setAuthTab('Google', 'Google Account Email', 'name@gmail.com');
+      e.target.classList.add('active');
+    });
+    document.getElementById('tabPhoneBtn').addEventListener('click', (e) => {
+      setAuthTab('Phone OTP', 'Phone Number', '+254712345678');
+      e.target.classList.add('active');
+    });
+
+    document.getElementById('submitTraderAuthBtn').addEventListener('click', async () => {
+      const identifier = document.getElementById('authIdentifier').value.trim();
+      const name = document.getElementById('authName').value.trim() || identifier;
+      const statusEl = document.getElementById('authStatus');
+
+      if (!identifier) {
+        statusEl.textContent = 'Please enter an identifier.';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/traders/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier, name, provider: authProvider })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          state.trader = { identifier: data.trader.identifier, name: data.trader.name, provider: data.trader.provider };
+          state.demoBalance = Number(data.trader.demo_balance);
+          state.realBalance = Number(data.trader.real_balance);
+          saveLocal();
+          renderHeader();
+          statusEl.textContent = `Signed in as ${state.trader.name} (synced with Neon).`;
+          return;
+        }
+      } catch (_) {}
+
+      state.trader = { identifier, name, provider: authProvider };
+      saveLocal();
+      renderHeader();
+      statusEl.textContent = `Signed in locally as ${name}.`;
+    });
+
+    document.getElementById('signOutTraderBtn').addEventListener('click', () => {
+      state.trader = null;
+      saveLocal();
+      renderHeader();
+      document.getElementById('signOutTraderBtn').classList.add('hidden');
+      document.getElementById('authStatus').textContent = 'Signed out.';
+    });
+
+    document.getElementById('submitAdminAuthBtn').addEventListener('click', async () => {
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPassword').value;
+      const statusEl = document.getElementById('authStatus');
+
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusEl.textContent = data.error || 'Admin login failed.';
+          return;
+        }
+        statusEl.textContent = `Admin verified (${data.email}). Session token issued.`;
+      } catch (err) {
+        statusEl.textContent = 'Network error verifying admin credentials.';
+      }
+    });
+
+    loadLocal();
+    renderHeader();
+    renderWatchlist();
+    renderChart();
+    renderPositions();
+  </script>
+</body>
+</html>
