@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DerivPulse — Live Forex & Contract Trading Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #e2e8f0;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1320;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#090d16] text-slate-200 selection:bg-cyan-500/30">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-[#0d1320]/95 backdrop-blur border-b border-slate-800/80 px-3 lg:px-5 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Brand + Watchlist Toggle + Symbol Selector -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="toggleWatchlistBtn" title="Toggle Watchlist" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 to-red-600 flex items-center justify-center font-bold text-white shadow-lg shadow-rose-500/20">
+            DP
+          </div>
+          <span class="font-bold tracking-tight text-white hidden sm:inline">Deriv<span class="text-cyan-400">Pulse</span></span>
+        </div>
+
+        <select id="symbolSelect" class="bg-[#131b2e] border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-cyan-500">
+          <option value="EUR/USD">EUR/USD</option>
+          <option value="GBP/USD">GBP/USD</option>
+          <option value="USD/JPY">USD/JPY</option>
+          <option value="AUD/USD">AUD/USD</option>
+          <option value="USD/CHF">USD/CHF</option>
+        </select>
+
+        <div class="hidden md:flex items-center gap-3 pl-2 border-l border-slate-800 text-xs font-mono-num">
+          <div>
+            <span class="text-slate-400">Bid:</span>
+            <span id="headerBid" class="text-rose-400 font-semibold">1.08420</span>
+          </div>
+          <div>
+            <span class="text-slate-400">Ask:</span>
+            <span id="headerAsk" class="text-emerald-400 font-semibold">1.08432</span>
+          </div>
+          <span id="headerSpread" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px]">1.2 pips</span>
+        </div>
+      </div>
+
+      <!-- Right: Account Mode + Balance + Cashier + User Auth + Admin -->
+      <div class="flex items-center gap-2">
+        <!-- Demo / Real Switcher -->
+        <div class="flex items-center bg-[#131b2e] p-0.5 rounded-lg border border-slate-800">
+          <button id="demoModeBtn" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500 text-slate-950 transition">Demo</button>
+          <button id="realModeBtn" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition">Real</button>
+        </div>
+
+        <!-- Balance Display -->
+        <div class="bg-[#131b2e] border border-slate-800 rounded-lg px-2.5 py-1 text-right">
+          <div id="balanceLabel" class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">Demo Balance</div>
+          <div id="balanceAmount" class="text-xs sm:text-sm font-bold font-mono-num text-white">$10,000.00</div>
+        </div>
+
+        <!-- Single Cashier / Reset Action Group -->
+        <div id="demoActions" class="flex items-center">
+          <button id="resetDemoBtn" title="Reset Demo Balance" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs">
+            ↻
+          </button>
+        </div>
+        <div id="realActions" class="hidden items-center gap-1.5">
+          <button id="openDepositBtn" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+            Deposit
+          </button>
+          <button id="openWithdrawBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">
+            Withdraw
+          </button>
+        </div>
+
+        <!-- User Sign-In / Profile -->
+        <button id="openAuthBtn" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition">
+          Sign In
+        </button>
+        <div id="userChip" class="hidden items-center gap-1.5 bg-[#131b2e] border border-slate-700 rounded-lg px-2.5 py-1">
+          <span id="userChipName" class="text-xs font-medium text-cyan-300 max-w-[90px] truncate">Trader</span>
+          <button id="logoutUserBtn" class="text-[11px] text-slate-400 hover:text-rose-400 ml-1">Exit</button>
+        </div>
+
+        <!-- Admin Portal -->
+        <button id="openAdminBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition">
+          Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 max-w-[1600px] w-full mx-auto flex flex-col lg:flex-row">
+
+    <!-- Collapsible Left Watchlist -->
+    <aside id="watchlistSidebar" class="hidden lg:block w-full lg:w-64 xl:w-72 bg-[#0d1320] border-b lg:border-b-0 lg:border-r border-slate-800/80 p-3 shrink-0">
+      <div class="flex items-center justify-between mb-2.5 px-1">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Forex Watchlist</span>
+        <span class="text-[11px] text-slate-500">5 Majors</span>
+      </div>
+      <div id="watchlistItems" class="space-y-1.5"></div>
+    </aside>
+
+    <!-- Center Chart & Bottom Positions -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <!-- Chart Toolbar -->
+      <div class="bg-[#0d1320]/60 border-b border-slate-800/80 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="chartSymbolTitle" class="font-bold text-white text-sm sm:text-base">EUR/USD</span>
+              <span id="chartChangeBadge" class="text-xs font-mono-num px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">+0.18%</span>
+            </div>
+            <div id="chartLivePrice" class="text-lg sm:text-xl font-bold font-mono-num text-white leading-tight">1.08427</div>
+          </div>
+        </div>
+
+        <!-- Timeframes & Chart Type -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="timeframeGroup" class="flex items-center bg-[#131b2e] p-0.5 rounded-lg border border-slate-800 text-xs">
+            <button data-tf="1m" class="tf-btn px-2 py-1 rounded bg-cyan-500 text-slate-950 font-semibold">1m</button>
+            <button data-tf="5m" class="tf-btn px-2 py-1 rounded text-slate-400 hover:text-white">5m</button>
+            <button data-tf="15m" class="tf-btn px-2 py-1 rounded text-slate-400 hover:text-white">15m</button>
+            <button data-tf="1h" class="tf-btn px-2 py-1 rounded text-slate-400 hover:text-white">1h</button>
+            <button data-tf="4h" class="tf-btn px-2 py-1 rounded text-slate-400 hover:text-white">4h</button>
+          </div>
+
+          <div id="chartTypeGroup" class="flex items-center bg-[#131b2e] p-0.5 rounded-lg border border-slate-800 text-xs">
+            <button data-type="candles" class="ct-btn px-2.5 py-1 rounded bg-slate-700 text-white font-medium">Candles</button>
+            <button data-type="area" class="ct-btn px-2.5 py-1 rounded text-slate-400 hover:text-white">Area</button>
+            <button data-type="line" class="ct-btn px-2.5 py-1 rounded text-slate-400 hover:text-white">Line</button>
+          </div>
+
+          <button id="toggleLinesBtn" class="px-2.5 py-1 rounded-lg bg-[#131b2e] border border-slate-700/80 text-xs text-cyan-300 hover:bg-slate-800">
+            TP/SL Lines: ON
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="px-3 sm:px-4 py-1.5 bg-[#0a0f1a] border-b border-slate-800/60 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num text-slate-400">
+        <div class="flex items-center gap-3">
+          <span>O: <b id="ohlcO" class="text-slate-200">-</b></span>
+          <span>H: <b id="ohlcH" class="text-emerald-400">-</b></span>
+          <span>L: <b id="ohlcL" class="text-rose-400">-</b></span>
+          <span>C: <b id="ohlcC" class="text-cyan-300">-</b></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="tickCounter">Live Feed • Tick #0</span>
+        </div>
+      </div>
+
+      <!-- Guaranteed-Height HTML5 Canvas Chart Container -->
+      <div id="chartContainer" class="relative w-full h-[340px] sm:h-[400px] bg-[#090d16] border-b border-slate-800/80 select-none">
+        <canvas id="priceChart" width="900" height="380" class="w-full h-full block cursor-crosshair"></canvas>
+      </div>
+
+      <!-- Bottom Positions, History & Transactions Tabs -->
+      <div class="flex-1 bg-[#0d1320] flex flex-col min-h-[230px]">
+        <div class="flex items-center justify-between border-b border-slate-800 px-3 sm:px-4">
+          <div class="flex items-center gap-4 text-xs font-semibold">
+            <button data-tab="open" class="bottom-tab py-2.5 border-b-2 border-cyan-400 text-cyan-400">
+              Open Positions (<span id="openCount">0</span>)
+            </button>
+            <button data-tab="closed" class="bottom-tab py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white">
+              Closed History (<span id="closedCount">0</span>)
+            </button>
+            <button data-tab="transactions" class="bottom-tab py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white">
+              Transactions (<span id="txCount">0</span>)
+            </button>
+          </div>
+          <span class="text-[11px] text-slate-500 hidden sm:inline">Simulated Market Feed</span>
+        </div>
+
+        <div class="p-3 sm:p-4 overflow-x-auto flex-1">
+          <div id="tabOpen" class="space-y-2 text-xs"></div>
+          <div id="tabClosed" class="hidden space-y-2 text-xs"></div>
+          <div id="tabTransactions" class="hidden space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Order Execution Panel -->
+    <aside class="w-full lg:w-80 xl:w-[340px] bg-[#0d1320] border-t lg:border-t-0 lg:border-l border-slate-800/80 p-4 shrink-0 space-y-4">
+      <!-- Trade Mode Switcher -->
+      <div class="grid grid-cols-2 bg-[#131b2e] p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+        <button id="modeMultiplierBtn" class="py-2 rounded-lg bg-slate-800 text-white shadow">Multiplier / CFD</button>
+        <button id="modeDigitalBtn" class="py-2 rounded-lg text-slate-400 hover:text-white">Digital Contract</button>
+      </div>
+
+      <!-- Multiplier / CFD Form -->
+      <div id="multiplierPanel" class="space-y-3.5">
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-400">Stake (USD)</span>
+            <div class="space-x-1">
+              <button type="button" data-stake="25" class="quick-stake px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">$25</button>
+              <button type="button" data-stake="100" class="quick-stake px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">$100</button>
+              <button type="button" data-stake="500" class="quick-stake px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">$500</button>
+            </div>
+          </div>
+          <input id="multStake" type="number" min="1" step="1" value="100" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono-num text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-400">Multiplier</span>
+            <span id="exposureLabel" class="text-cyan-400 font-mono-num">Exposure: $10,000</span>
+          </div>
+          <select id="multValue" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono-num text-white">
+            <option value="20">x20 Multiplier</option>
+            <option value="50">x50 Multiplier</option>
+            <option value="100" selected>x100 Multiplier</option>
+            <option value="200">x200 Multiplier</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-emerald-400 mb-1">Take Profit ($)</label>
+            <input id="multTp" type="number" min="1" value="75" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-mono-num text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-rose-400 mb-1">Stop Loss ($)</label>
+            <input id="multSl" type="number" min="1" value="50" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-mono-num text-white" />
+          </div>
+        </div>
+
+        <div class="bg-[#131b2e]/90 border border-slate-800 rounded-lg p-2.5 text-xs space-y-1 font-mono-num">
+          <div class="flex justify-between"><span class="text-slate-400">Est. Commission</span><span id="multCommission">$0.50</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Stop Out Loss</span><span id="multStopOut" class="text-rose-400">-$50.00</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Target Profit</span><span id="multTarget" class="text-emerald-400">+$75.00</span></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="buyMultBtn" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition">
+            Buy / Up
+          </button>
+          <button id="sellMultBtn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-600/20 transition">
+            Sell / Down
+          </button>
+        </div>
+      </div>
+
+      <!-- Digital Contract Form -->
+      <div id="digitalPanel" class="hidden space-y-3.5">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Stake (USD)</label>
+          <input id="digStake" type="number" min="1" value="50" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono-num text-white" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Duration (Ticks)</label>
+          <select id="digTicks" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono-num text-white">
+            <option value="5">5 Ticks (~5 sec)</option>
+            <option value="10" selected>10 Ticks (~10 sec)</option>
+            <option value="20">20 Ticks (~20 sec)</option>
+          </select>
+        </div>
+
+        <div class="bg-[#131b2e]/90 border border-slate-800 rounded-lg p-2.5 text-xs space-y-1 font-mono-num">
+          <div class="flex justify-between"><span class="text-slate-400">Payout Return</span><span class="text-cyan-400">185% (+85%)</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Est. Total Payout</span><span id="digPayout" class="text-emerald-400 font-bold">$92.50</span></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="riseDigBtn" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
+            Higher / Rise
+          </button>
+          <button id="fallDigBtn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition">
+            Lower / Fall
+          </button>
+        </div>
+      </div>
+
+      <p id="tradeToast" class="text-xs text-center min-h-[18px] text-cyan-300 font-medium"></p>
+    </aside>
+  </div>
+
+  <!-- Cashier Modal (Deposit / Withdraw) -->
+  <div id="cashierModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="cashierTitle" class="font-bold text-white text-base">Real Account Cashier</h3>
+        <button id="closeCashierBtn" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 bg-[#131b2e] p-1 rounded-lg border border-slate-800 text-xs font-semibold">
+        <button id="tabCashierDeposit" class="py-1.5 rounded bg-emerald-600 text-white">Deposit</button>
+        <button id="tabCashierWithdraw" class="py-1.5 rounded text-slate-400">Withdraw</button>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Amount (USD)</label>
+        <input id="cashierAmount" type="number" min="5" value="100" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono-num text-white" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Payment Method</label>
+        <select id="cashierMethod" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+          <option value="card">Visa / Mastercard</option>
+          <option value="mpesa">M-Pesa Mobile Money</option>
+          <option value="crypto">USDT (TRC20)</option>
+        </select>
+      </div>
+
+      <!-- Card Fields -->
+      <div id="fieldsCard" class="space-y-2.5">
+        <div class="flex justify-between items-center">
+          <span class="text-[11px] text-slate-400">Card Details</span>
+          <button type="button" id="fillTestCardBtn" class="text-[11px] text-cyan-400 hover:underline">Fill Test Card</button>
+        </div>
+        <input id="cardHolder" type="text" placeholder="Cardholder Full Name" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <input id="cardNumber" type="text" maxlength="19" placeholder="Card Number (16 digits)" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono-num text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="cardExpiry" type="text" maxlength="5" placeholder="MM/YY" class="bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono-num text-white" />
+          <input id="cardCvv" type="password" maxlength="4" placeholder="CVV" class="bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono-num text-white" />
+        </div>
+      </div>
+
+      <!-- M-Pesa Fields -->
+      <div id="fieldsMpesa" class="hidden space-y-2.5">
+        <input id="mpesaName" type="text" placeholder="Registered M-Pesa Name" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <input id="mpesaPhone" type="tel" placeholder="Phone Number (e.g. +254712345678)" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono-num text-white" />
+      </div>
+
+      <!-- Crypto Fields -->
+      <div id="fieldsCrypto" class="hidden space-y-2.5">
+        <input id="cryptoWallet" type="text" placeholder="TRC20 Wallet Address (T...)" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono-num text-white" />
+        <input id="cryptoTxid" type="text" placeholder="Blockchain TXID / Reference" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono-num text-white" />
+      </div>
+
+      <p id="cashierStatusMsg" class="text-xs text-amber-300 min-h-[18px]"></p>
+
+      <button id="submitCashierBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
+        Authorize & Deposit
+      </button>
+    </div>
+  </div>
+
+  <!-- User Registration & Sign-In Modal (Email, Google, Phone) -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-white text-base">Trader Account Access</h3>
+        <button id="closeAuthBtn" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+
+      <div class="grid grid-cols-3 bg-[#131b2e] p-1 rounded-lg border border-slate-800 text-xs font-semibold">
+        <button data-auth-tab="email" class="auth-tab-btn py-1.5 rounded bg-cyan-500 text-slate-950">Email</button>
+        <button data-auth-tab="google" class="auth-tab-btn py-1.5 rounded text-slate-400">Google</button>
+        <button data-auth-tab="phone" class="auth-tab-btn py-1.5 rounded text-slate-400">Phone SMS</button>
+      </div>
+
+      <!-- Email Auth -->
+      <div id="authEmailBox" class="space-y-2.5">
+        <input id="authName" type="text" placeholder="Full Name (for new accounts)" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <input id="authEmail" type="email" placeholder="Email Address" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <input id="authPass" type="password" placeholder="Password (min 6 chars)" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <button id="emailAuthSubmitBtn" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
+          Create Account / Sign In
+        </button>
+      </div>
+
+      <!-- Google Auth -->
+      <div id="authGoogleBox" class="hidden space-y-2.5">
+        <p class="text-xs text-slate-400">Select or enter a Google account to register immediately:</p>
+        <input id="googleEmailInput" type="email" placeholder="yourname@gmail.com" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <button id="googleAuthSubmitBtn" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-200 text-slate-900 font-bold text-xs">
+          Continue with Google
+        </button>
+      </div>
+
+      <!-- Phone Auth -->
+      <div id="authPhoneBox" class="hidden space-y-2.5">
+        <input id="phoneInput" type="tel" placeholder="Phone Number (e.g. +254712345678)" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono-num text-white" />
+        <button id="sendOtpBtn" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-semibold">
+          Send 6-Digit SMS Code
+        </button>
+        <input id="otpInput" type="text" maxlength="6" placeholder="Enter 6-digit OTP" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono-num text-white" />
+        <button id="verifyOtpBtn" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
+          Verify & Sign In
+        </button>
+      </div>
+
+      <p id="authFeedback" class="text-xs text-emerald-400 min-h-[18px]"></p>
+    </div>
+  </div>
+
+  <!-- Server-Authenticated Admin Modal -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-white text-base">Admin Control Panel</h3>
+        <button id="closeAdminBtn" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+
+      <div id="adminLoginForm" class="space-y-3">
+        <p class="text-xs text-slate-400">Sign in using your Render-configured administrator credentials.</p>
+        <input id="adminEmailInput" type="email" value="Jaredtindi1@gmail.com" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <input id="adminPassInput" type="password" placeholder="Admin Password" class="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <button id="adminSubmitLoginBtn" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
+          Authenticate Admin
+        </button>
+        <p id="adminLoginError" class="text-xs text-rose-400"></p>
+      </div>
+
+      <div id="adminPanelBody" class="hidden space-y-4">
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div class="bg-[#131b2e] border border-slate-800 rounded-lg p-2.5">
+            <div class="text-slate-400">Active Mode</div>
+            <div id="admModeStat" class="font-bold text-white mt-0.5">Demo</div>
+          </div>
+          <div class="bg-[#131b2e] border border-slate-800 rounded-lg p-2.5">
+            <div class="text-slate-400">Real Balance</div>
+            <div id="admRealStat" class="font-bold text-emerald-400 font-mono-num mt-0.5">$0.00</div>
+          </div>
+          <div class="bg-[#131b2e] border border-slate-800 rounded-lg p-2.5">
+            <div class="text-slate-400">Registered Users</div>
+            <div id="admUsersStat" class="font-bold text-cyan-400 font-mono-num mt-0.5">0</div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-slate-300">Registered Traders</div>
+          <div id="adminUsersList" class="space-y-1.5 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const PAIRS = {
+        'EUR/USD': { price: 1.08427, decimals: 5, pip: 0.0001, spread: 1.2, change: '+0.18%' },
+        'GBP/USD': { price: 1.26840, decimals: 5, pip: 0.0001, spread: 1.4, change: '+0.24%' },
+        'USD/JPY': { price: 154.620, decimals: 3, pip: 0.01,   spread: 1.5, change: '-0.11%' },
+        'AUD/USD': { price: 0.65410, decimals: 5, pip: 0.0001, spread: 1.3, change: '+0.09%' },
+        'USD/CHF': { price: 0.88190, decimals: 5, pip: 0.0001, spread: 1.5, change: '-0.06%' }
+      };
+
+      const state = {
+        symbol: 'EUR/USD',
+        timeframe: '1m',
+        chartType: 'candles',
+        showLines: true,
+        accountMode: 'demo',
+        demoBalance: 10000.00,
+        realBalance: 0.00,
+        tradeMode: 'multiplier',
+        activeTab: 'open',
+        cashierAction: 'deposit',
+        tickCount: 0,
+        candles: {},
+        openPositions: [],
+        closedPositions: [],
+        transactions: [],
+        users: JSON.parse(localStorage.getItem('dp_users') || '[]'),
+        currentUser: JSON.parse(localStorage.getItem('dp_current_user') || 'null'),
+        generatedOtp: '',
+        adminToken: '',
+        mouseX: null,
+        mouseY: null
+      };
+
+      function seedCandles(symbol) {
+        const cfg = PAIRS[symbol];
+        let p = cfg.price;
+        const arr = [];
+        const now = Date.now();
+        for (let i = 59; i >= 0; i--) {
+          const open = p;
+          const delta = (Math.random() - 0.49) * cfg.pip * 14;
+          const close = Number((open + delta).toFixed(cfg.decimals));
+          const high = Number((Math.max(open, close) + Math.random() * cfg.pip * 7).toFixed(cfg.decimals));
+          const low = Number((Math.min(open, close) - Math.random() * cfg.pip * 7).toFixed(cfg.decimals));
+          arr.push({ time: now - i * 60000, open, high, low, close });
+          p = close;
+        }
+        cfg.price = p;
+        state.candles[symbol] = arr;
+      }
+
+      Object.keys(PAIRS).forEach(seedCandles);
+
+      function fmtMoney(n) {
+        return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function showToast(msg, isError) {
+        const el = document.getElementById('tradeToast');
+        el.textContent = msg;
+        el.className = 'text-xs text-center min-h-[18px] font-medium ' + (isError ? 'text-rose-400' : 'text-cyan-300');
+        setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 4000);
+      }
+
+      function updateAccountUI() {
+        const isDemo = state.accountMode === 'demo';
+        const demoBtn = document.getElementById('demoModeBtn');
+        const realBtn = document.getElementById('realModeBtn');
+        const balLabel = document.getElementById('balanceLabel');
+        const balAmt = document.getElementById('balanceAmount');
+
+        if (isDemo) {
+          demoBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500 text-slate-950 transition';
+          realBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition';
+          balLabel.textContent = 'Demo Balance';
+          balLabel.className = 'text-[10px] uppercase tracking-wider text-amber-400 font-semibold';
+          balAmt.textContent = fmtMoney(state.demoBalance);
+          document.getElementById('demoActions').classList.remove('hidden');
+          document.getElementById('realActions').classList.add('hidden');
+          document.getElementById('realActions').classList.remove('flex');
+        } else {
+          realBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500 text-slate-950 transition';
+          demoBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition';
+          balLabel.textContent = 'Real Balance';
+          balLabel.className = 'text-[10px] uppercase tracking-wider text-emerald-400 font-semibold';
+          balAmt.textContent = fmtMoney(state.realBalance);
+          document.getElementById('demoActions').classList.add('hidden');
+          document.getElementById('realActions').classList.remove('hidden');
+          document.getElementById('realActions').classList.add('flex');
+        }
+      }
+
+      function renderWatchlist() {
+        const container = document.getElementById('watchlistItems');
+        container.innerHTML = Object.entries(PAIRS).map(([sym, info]) => {
+          const active = sym === state.symbol;
+          const pos = info.change.startsWith('+');
+          return `
+            <button data-sym="${sym}" class="watch-row w-full text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between ${
+              active ? 'bg-cyan-500/10 border-cyan-500/40' : 'bg-[#131b2e]/70 border-slate-800/80 hover:border-slate-700'
+            }">
+              <div>
+                <div class="font-bold text-xs text-white">${sym}</div>
+                <div class="text-[11px] font-mono-num ${pos ? 'text-emerald-400' : 'text-rose-400'}">${info.change}</div>
+              </div>
+              <div class="text-right font-mono-num">
+                <div class="text-xs font-semibold text-slate-100">${info.price.toFixed(info.decimals)}</div>
+                <div class="text-[10px] text-slate-400">Spread ${info.spread}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.watch-row').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.symbol = btn.dataset.sym;
+            document.getElementById('symbolSelect').value = state.symbol;
+            updateQuotesHeader();
+            renderWatchlist();
+            drawChart();
+          });
+        });
+      }
+
+      function updateQuotesHeader() {
+        const cfg = PAIRS[state.symbol];
+        const halfSpread = (cfg.spread * cfg.pip) / 2;
+        const bid = (cfg.price - halfSpread).toFixed(cfg.decimals);
+        const ask = (cfg.price + halfSpread).toFixed(cfg.decimals);
+
+        document.getElementById('headerBid').textContent = bid;
+        document.getElementById('headerAsk').textContent = ask;
+        document.getElementById('headerSpread').textContent = `${cfg.spread} pips`;
+        document.getElementById('chartSymbolTitle').textContent = state.symbol;
+        document.getElementById('chartLivePrice').textContent = cfg.price.toFixed(cfg.decimals);
+
+        const badge = document.getElementById('chartChangeBadge');
+        badge.textContent = cfg.change;
+        badge.className = 'text-xs font-mono-num px-1.5 py-0.5 rounded ' +
+          (cfg.change.startsWith('+') ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400');
+
+        const list = state.candles[state.symbol];
+        const last = list[list.length - 1];
+        document.getElementById('ohlcO').textContent = last.open.toFixed(cfg.decimals);
+        document.getElementById('ohlcH').textContent = last.high.toFixed(cfg.decimals);
+        document.getElementById('ohlcL').textContent = last.low.toFixed(cfg.decimals);
+        document.getElementById('ohlcC').textContent = last.close.toFixed(cfg.decimals);
+      }
+
+      function drawChart() {
+        const canvas = document.getElementById('priceChart');
+        const box = document.getElementById('chartContainer');
+        if (!canvas || !box) return;
+
+        const rect = box.getBoundingClientRect();
+        const width = Math.max(300, Math.floor(rect.width));
+        const height = Math.max(260, Math.floor(rect.height));
+        const dpr = window.devicePixelRatio || 1;
+
+        if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+          canvas.width = width * dpr;
+          canvas.height = height * dpr;
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(0, 0, width, height);
+
+        const data = state.candles[state.symbol] || [];
+        if (!data.length) {
+          ctx.restore();
+          return;
+        }
+
+        const padRight = 68;
+        const padTop = 18;
+        const padBottom = 24;
+        const plotW = width - padRight;
+        const plotH = height - padTop - padBottom;
+
+        let minP = Infinity;
+        let maxP = -Infinity;
+        data.forEach((c) => {
+          if (c.low < minP) minP = c.low;
+          if (c.high > maxP) maxP = c.high;
+        });
+        const margin = (maxP - minP) * 0.12 || 0.001;
+        minP -= margin;
+        maxP += margin;
+
+        const yOf = (price) => padTop + ((maxP - price) / (maxP - minP)) * plotH;
+        const cfg = PAIRS[state.symbol];
+
+        // Horizontal grid & price axis
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#64748b';
+
+        for (let i = 0; i <= 4; i++) {
+          const y = padTop + (plotH / 4) * i;
+          const pVal = maxP - ((maxP - minP) / 4) * i;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(plotW, y);
+          ctx.stroke();
+          ctx.fillText(pVal.toFixed(cfg.decimals), plotW + 6, y + 4);
+        }
+
+        const stepX = plotW / data.length;
+
+        if (state.chartType === 'candles') {
+          const bodyW = Math.max(3, stepX * 0.62);
+          data.forEach((c, idx) => {
+            const x = idx * stepX + stepX / 2;
+            const isUp = c.close >= c.open;
+            const color = isUp ? '#10b981' : '#f43f5e';
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+
+            ctx.beginPath();
+            ctx.moveTo(x, yOf(c.high));
+            ctx.lineTo(x, yOf(c.low));
+            ctx.stroke();
+
+            const topY = yOf(Math.max(c.open, c.close));
+            const botY = yOf(Math.min(c.open, c.close));
+            ctx.fillRect(x - bodyW / 2, topY, bodyW, Math.max(2, botY - topY));
+          });
+        } else {
+          ctx.beginPath();
+          data.forEach((c, idx) => {
+            const x = idx * stepX + stepX / 2;
+            const y = yOf(c.close);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          if (state.chartType === 'area') {
+            ctx.lineTo(plotW - stepX / 2, padTop + plotH);
+            ctx.lineTo(stepX / 2, padTop + plotH);
+            ctx.closePath();
+            const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+            grad.addColorStop(0, 'rgba(34, 211, 238, 0.25)');
+            grad.addColorStop(1, 'rgba(34, 211, 238, 0.0)');
+            ctx.fillStyle = grad;
+            ctx.fill();
+          }
+        }
+
+        // Open position Entry / TP / SL lines
+        if (state.showLines) {
+          state.openPositions
+            .filter((p) => p.symbol === state.symbol && p.accountMode === state.accountMode)
+            .forEach((pos) => {
+              const ey = yOf(pos.entry);
+              ctx.setLineDash([4, 4]);
+              ctx.strokeStyle = '#38bdf8';
+              ctx.beginPath();
+              ctx.moveTo(0, ey);
+              ctx.lineTo(plotW, ey);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            });
+        }
+
+        // Current spot price line + badge
+        const lastCandle = data[data.length - 1];
+        const spotY = yOf(lastCandle.close);
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.moveTo(0, spotY);
+        ctx.lineTo(plotW, spotY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#06b6d4';
+        ctx.fillRect(plotW + 2, spotY - 9, padRight - 4, 18);
+        ctx.fillStyle = '#04121d';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillText(lastCandle.close.toFixed(cfg.decimals), plotW + 5, spotY + 3);
+
+        // Crosshair
+        if (state.mouseX !== null && state.mouseX < plotW && state.mouseY > padTop && state.mouseY < padTop + plotH) {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.moveTo(state.mouseX, padTop);
+          ctx.lineTo(state.mouseX, padTop + plotH);
+          ctx.moveTo(0, state.mouseY);
+          ctx.lineTo(plotW, state.mouseY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.restore();
+      }
+
+      function stepMarketTick() {
+        state.tickCount++;
+        document.getElementById('tickCounter').textContent = `Live Feed • Tick #${state.tickCount}`;
+
+        Object.entries(PAIRS).forEach(([sym, cfg]) => {
+          const move = (Math.random() - 0.495) * cfg.pip * 4.5;
+          const nextPrice = Number((cfg.price + move).toFixed(cfg.decimals));
+          cfg.price = nextPrice;
+
+          const arr = state.candles[sym];
+          const cur = arr[arr.length - 1];
+          if (state.tickCount % 6 === 0) {
+            arr.push({
+              time: Date.now(),
+              open: cur.close,
+              high: Math.max(cur.close, nextPrice),
+              low: Math.min(cur.close, nextPrice),
+              close: nextPrice
+            });
+            if (arr.length > 65) arr.shift();
+          } else {
+            cur.close = nextPrice;
+            if (nextPrice > cur.high) cur.high = nextPrice;
+            if (nextPrice < cur.low) cur.low = nextPrice;
+          }
+        });
+
+        evaluateOpenPositions();
+        updateQuotesHeader();
+        renderWatchlist();
+        drawChart();
+      }
+
+      function evaluateOpenPositions() {
+        const remaining = [];
+        state.openPositions.forEach((pos) => {
+          const curPrice = PAIRS[pos.symbol].price;
+          if (pos.kind === 'multiplier') {
+            const pctMove = (curPrice - pos.entry) / pos.entry;
+            const rawPnl = (pos.side === 'BUY' ? pctMove : -pctMove) * pos.stake * pos.multiplier;
+            pos.pnl = Number(rawPnl.toFixed(2));
+
+            if (pos.pnl >= pos.tp || pos.pnl <= -pos.sl) {
+              closePosition(pos, pos.pnl >= pos.tp ? 'Take Profit' : 'Stop Loss');
+              return;
+            }
+          } else {
+            pos.ticksLeft--;
+            const won = pos.side === 'RISE' ? curPrice > pos.entry : curPrice < pos.entry;
+            pos.pnl = won ? Number((pos.stake * 0.85).toFixed(2)) : -pos.stake;
+            if (pos.ticksLeft <= 0) {
+              closePosition(pos, won ? 'Contract Won' : 'Contract Expired');
+              return;
+            }
+          }
+          remaining.push(pos);
+        });
+        state.openPositions = remaining;
+        renderTables();
+      }
+
+      function closePosition(pos, reason) {
+        const returned = Math.max(0, pos.stake + pos.pnl);
+        if (pos.accountMode === 'demo') state.demoBalance += returned;
+        else state.realBalance += returned;
+
+        state.closedPositions.unshift({
+          ...pos,
+          closePrice: PAIRS[pos.symbol].price,
+          reason,
+          closedAt: new Date().toLocaleTimeString()
+        });
+        updateAccountUI();
+      }
+
+      function renderTables() {
+        document.getElementById('openCount').textContent = state.openPositions.length;
+        document.getElementById('closedCount').textContent = state.closedPositions.length;
+        document.getElementById('txCount').textContent = state.transactions.length;
+
+        const openEl = document.getElementById('tabOpen');
+        openEl.innerHTML = state.openPositions.length
+          ? state.openPositions.map((p) => `
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-[#131b2e] border border-slate-800 rounded-lg px-3 py-2 font-mono-num">
+                <div>
+                  <span class="font-bold text-white">${p.symbol}</span>
+                  <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] ${p.side === 'BUY' || p.side === 'RISE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${p.side}</span>
+                  <span class="ml-1.5 text-slate-400">${p.kind === 'multiplier' ? 'x' + p.multiplier : p.ticksLeft + ' ticks left'}</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="${p.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${p.pnl >= 0 ? '+' : ''}${fmtMoney(p.pnl)}</span>
+                  <button data-close-id="${p.id}" class="close-pos-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px]">Close</button>
+                </div>
+              </div>
+            `).join('')
+          : '<div class="text-slate-500 py-4 text-center">No active trades. Open a Multiplier or Digital position on the right.</div>';
+
+        openEl.querySelectorAll('.close-pos-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = state.openPositions.findIndex((x) => x.id === btn.dataset.closeId);
+            if (idx !== -1) {
+              const [pos] = state.openPositions.splice(idx, 1);
+              closePosition(pos, 'Manual Close');
+              renderTables();
+            }
+          });
+        });
+
+        const closedEl = document.getElementById('tabClosed');
+        closedEl.innerHTML = state.closedPositions.length
+          ? state.closedPositions.map((p) => `
+              <div class="flex items-center justify-between bg-[#131b2e] border border-slate-800 rounded-lg px-3 py-2 font-mono-num">
+                <div><b class="text-white">${p.symbol}</b> • ${p.side} • <span class="text-slate-400">${p.reason}</span></div>
+                <div class="${p.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${p.pnl >= 0 ? '+' : ''}${fmtMoney(p.pnl)}</div>
+              </div>
+            `).join('')
+          : '<div class="text-slate-500 py-4 text-center">No closed positions yet.</div>';
+
+        const txEl = document.getElementById('tabTransactions');
+        txEl.innerHTML = state.transactions.length
+          ? state.transactions.map((t) => `
+              <div class="flex items-center justify-between bg-[#131b2e] border border-slate-800 rounded-lg px-3 py-2 font-mono-num">
+                <div><b class="text-white">${t.type}</b> • ${t.method} • <span class="text-slate-400">${t.ref}</span></div>
+                <div class="${t.type === 'Deposit' ? 'text-emerald-400' : 'text-amber-400'} font-bold">${t.type === 'Deposit' ? '+' : '-'}${fmtMoney(t.amount)}</div>
+              </div>
+            `).join('')
+          : '<div class="text-slate-500 py-4 text-center">No cashier transactions recorded.</div>';
+      }
+
+      function placeMultiplierOrder(side) {
+        const stake = Number(document.getElementById('multStake').value);
+        const multiplier = Number(document.getElementById('multValue').value);
+        const tp = Number(document.getElementById('multTp').value);
+        const sl = Number(document.getElementById('multSl').value);
+        const bal = state.accountMode === 'demo' ? state.demoBalance : state.realBalance;
+
+        if (!stake || stake <= 0) return showToast('Enter a valid stake.', true);
+        if (stake > bal) return showToast(`Insufficient ${state.accountMode.toUpperCase()} balance.`, true);
+
+        if (state.accountMode === 'demo') state.demoBalance -= stake;
+        else state.realBalance -= stake;
+
+        state.openPositions.unshift({
+          id: 'POS-' + Date.now() + Math.floor(Math.random() * 99),
+          kind: 'multiplier',
+          accountMode: state.accountMode,
+          symbol: state.symbol,
+          side,
+          stake,
+          multiplier,
+          tp,
+          sl,
+          entry: PAIRS[state.symbol].price,
+          pnl: 0
+        });
+        updateAccountUI();
+        renderTables();
+        showToast(`${side} ${state.symbol} x${multiplier} opened.`);
+      }
+
+      function placeDigitalOrder(side) {
+        const stake = Number(document.getElementById('digStake').value);
+        const ticks = Number(document.getElementById('digTicks').value);
+        const bal = state.accountMode === 'demo' ? state.demoBalance : state.realBalance;
+
+        if (!stake || stake <= 0) return showToast('Enter a valid stake.', true);
+        if (stake > bal) return showToast(`Insufficient ${state.accountMode.toUpperCase()} balance.`, true);
+
+        if (state.accountMode === 'demo') state.demoBalance -= stake;
+        else state.realBalance -= stake;
+
+        state.openPositions.unshift({
+          id: 'DIG-' + Date.now() + Math.floor(Math.random() * 99),
+          kind: 'digital',
+          accountMode: state.accountMode,
+          symbol: state.symbol,
+          side,
+          stake,
+          ticksLeft: ticks,
+          entry: PAIRS[state.symbol].price,
+          pnl: 0
+        });
+        updateAccountUI();
+        renderTables();
+        showToast(`${side} contract placed (${ticks} ticks).`);
+      }
+
+      function luhnCheck(num) {
+        const digits = num.replace(/\D/g, '');
+        if (digits.length !== 16) return false;
+        let sum = 0;
+        for (let i = 0; i < 16; i++) {
+          let d = Number(digits[i]);
+          if (i % 2 === 0) {
+            d *= 2;
+            if (d > 9) d -= 9;
+          }
+          sum += d;
+        }
+        return sum % 10 === 0;
+      }
+
+      function syncUserBadge() {
+        const btn = document.getElementById('openAuthBtn');
+        const chip = document.getElementById('userChip');
+        if (state.currentUser) {
+          btn.classList.add('hidden');
+          chip.classList.remove('hidden');
+          chip.classList.add('flex');
+          document.getElementById('userChipName').textContent = state.currentUser.name || state.currentUser.identifier;
+        } else {
+          btn.classList.remove('hidden');
+          chip.classList.add('hidden');
+          chip.classList.remove('flex');
+        }
+      }
+
+      function saveUserSession(user) {
+        if (!state.users.some((u) => u.identifier === user.identifier)) {
+          state.users.push(user);
+          localStorage.setItem('dp_users', JSON.stringify(state.users));
+        }
+        state.currentUser = user;
+        localStorage.setItem('dp_current_user', JSON.stringify(user));
+        syncUserBadge();
+      }
+
+      function bindEvents() {
+        document.getElementById('toggleWatchlistBtn').addEventListener('click', () => {
+          document.getElementById('watchlistSidebar').classList.toggle('hidden');
+          drawChart();
+        });
+
+        document.getElementById('symbolSelect').addEventListener('change', (e) => {
+          state.symbol = e.target.value;
+          updateQuotesHeader();
+          renderWatchlist();
+          drawChart();
+        });
+
+        document.getElementById('demoModeBtn').addEventListener('click', () => {
+          state.accountMode = 'demo';
+          updateAccountUI();
+        });
+
+        document.getElementById('realModeBtn').addEventListener('click', () => {
+          state.accountMode = 'real';
+          updateAccountUI();
+        });
+
+        document.getElementById('resetDemoBtn').addEventListener('click', () => {
+          state.demoBalance = 10000.00;
+          updateAccountUI();
+          showToast('Demo balance reset to $10,000.00.');
+        });
+
+        document.querySelectorAll('.tf-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.tf-btn').forEach((b) => b.className = 'tf-btn px-2 py-1 rounded text-slate-400 hover:text-white');
+            btn.className = 'tf-btn px-2 py-1 rounded bg-cyan-500 text-slate-950 font-semibold';
+            state.timeframe = btn.dataset.tf;
+            seedCandles(state.symbol);
+            drawChart();
+          });
+        });
+
+        document.querySelectorAll('.ct-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.ct-btn').forEach((b) => b.className = 'ct-btn px-2.5 py-1 rounded text-slate-400 hover:text-white');
+            btn.className = 'ct-btn px-2.5 py-1 rounded bg-slate-700 text-white font-medium';
+            state.chartType = btn.dataset.type;
+            drawChart();
+          });
+        });
+
+        document.getElementById('toggleLinesBtn').addEventListener('click', (e) => {
+          state.showLines = !state.showLines;
+          e.target.textContent = `TP/SL Lines: ${state.showLines ? 'ON' : 'OFF'}`;
+          drawChart();
+        });
+
+        document.querySelectorAll('.bottom-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.bottom-tab').forEach((b) => {
+              b.className = 'bottom-tab py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white';
+            });
+            btn.className = 'bottom-tab py-2.5 border-b-2 border-cyan-400 text-cyan-400';
+            ['tabOpen', 'tabClosed', 'tabTransactions'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+            const map = { open: 'tabOpen', closed: 'tabClosed', transactions: 'tabTransactions' };
+            document.getElementById(map[btn.dataset.tab]).classList.remove('hidden');
+          });
+        });
+
+        document.getElementById('modeMultiplierBtn').addEventListener('click', () => {
+          document.getElementById('modeMultiplierBtn').className = 'py-2 rounded-lg bg-slate-800 text-white shadow';
+          document.getElementById('modeDigitalBtn').className = 'py-2 rounded-lg text-slate-400 hover:text-white';
+          document.getElementById('multiplierPanel').classList.remove('hidden');
+          document.getElementById('digitalPanel').classList.add('hidden');
+        });
+
+        document.getElementById('modeDigitalBtn').addEventListener('click', () => {
+          document.getElementById('modeDigitalBtn').className = 'py-2 rounded-lg bg-slate-800 text-white shadow';
+          document.getElementById('modeMultiplierBtn').className = 'py-2 rounded-lg text-slate-400 hover:text-white';
+          document.getElementById('digitalPanel').classList.remove('hidden');
+          document.getElementById('multiplierPanel').classList.add('hidden');
+        });
+
+        function recalcTicket() {
+          const s = Number(document.getElementById('multStake').value) || 0;
+          const m = Number(document.getElementById('multValue').value) || 100;
+          const tp = Number(document.getElementById('multTp').value) || 0;
+          const sl = Number(document.getElementById('multSl').value) || 0;
+          document.getElementById('exposureLabel').textContent = `Exposure: ${fmtMoney(s * m)}`;
+          document.getElementById('multCommission').textContent = fmtMoney(s * 0.005);
+          document.getElementById('multStopOut').textContent = '-' + fmtMoney(sl);
+          document.getElementById('multTarget').textContent = '+' + fmtMoney(tp);
+
+          const ds = Number(document.getElementById('digStake').value) || 0;
+          document.getElementById('digPayout').textContent = fmtMoney(ds * 1.85);
+        }
+
+        ['multStake', 'multValue', 'multTp', 'multSl', 'digStake'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', recalcTicket);
+        });
+
+        document.querySelectorAll('.quick-stake').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById('multStake').value = btn.dataset.stake;
+            recalcTicket();
+          });
+        });
+
+        document.getElementById('buyMultBtn').addEventListener('click', () => placeMultiplierOrder('BUY'));
+        document.getElementById('sellMultBtn').addEventListener('click', () => placeMultiplierOrder('SELL'));
+        document.getElementById('riseDigBtn').addEventListener('click', () => placeDigitalOrder('RISE'));
+        document.getElementById('fallDigBtn').addEventListener('click', () => placeDigitalOrder('FALL'));
+
+        // Cashier Modal
+        function openCashier(action) {
+          state.cashierAction = action;
+          document.getElementById('cashierModal').classList.remove('hidden');
+          document.getElementById('cashierStatusMsg').textContent = '';
+          const isDep = action === 'deposit';
+          document.getElementById('tabCashierDeposit').className = isDep ? 'py-1.5 rounded bg-emerald-600 text-white' : 'py-1.5 rounded text-slate-400';
+          document.getElementById('tabCashierWithdraw').className = !isDep ? 'py-1.5 rounded bg-amber-600 text-white' : 'py-1.5 rounded text-slate-400';
+          document.getElementById('submitCashierBtn').textContent = isDep ? 'Authorize & Deposit' : 'Verify & Withdraw';
+        }
+
+        document.getElementById('openDepositBtn').addEventListener('click', () => openCashier('deposit'));
+        document.getElementById('openWithdrawBtn').addEventListener('click', () => openCashier('withdraw'));
+        document.getElementById('tabCashierDeposit').addEventListener('click', () => openCashier('deposit'));
+        document.getElementById('tabCashierWithdraw').addEventListener('click', () => openCashier('withdraw'));
+        document.getElementById('closeCashierBtn').addEventListener('click', () => document.getElementById('cashierModal').classList.add('hidden'));
+
+        document.getElementById('cashierMethod').addEventListener('change', (e) => {
+          const v = e.target.value;
+          document.getElementById('fieldsCard').classList.toggle('hidden', v !== 'card');
+          document.getElementById('fieldsMpesa').classList.toggle('hidden', v !== 'mpesa');
+          document.getElementById('fieldsCrypto').classList.toggle('hidden', v !== 'crypto');
+        });
+
+        document.getElementById('fillTestCardBtn').addEventListener('click', () => {
+          document.getElementById('cardHolder').value = 'Jared Tindi';
+          document.getElementById('cardNumber').value = '4532 0151 1283 0366';
+          document.getElementById('cardExpiry').value = '09/29';
+          document.getElementById('cardCvv').value = '842';
+        });
+
+        document.getElementById('submitCashierBtn').addEventListener('click', () => {
+          const amt = Number(document.getElementById('cashierAmount').value);
+          const method = document.getElementById('cashierMethod').value;
+          const status = document.getElementById('cashierStatusMsg');
+
+          if (!amt || amt < 5) {
+            status.textContent = 'Minimum cashier amount is $5.00.';
+            return;
+          }
+          if (state.cashierAction === 'withdraw' && amt > state.realBalance) {
+            status.textContent = 'Insufficient Real balance for withdrawal.';
+            return;
+          }
+
+          let ref = '';
+          if (method === 'card') {
+            const holder = document.getElementById('cardHolder').value.trim();
+            const num = document.getElementById('cardNumber').value.replace(/\s+/g, '');
+            const exp = document.getElementById('cardExpiry').value.trim();
+            const cvv = document.getElementById('cardCvv').value.trim();
+            if (!holder || !luhnCheck(num) || !/^\d{2}\/\d{2}$/.test(exp) || cvv.length < 3) {
+              status.textContent = 'Enter valid cardholder name, 16-digit card number, MM/YY, and CVV.';
+              return;
+            }
+            ref = 'Card •••• ' + num.slice(-4);
+          } else if (method === 'mpesa') {
+            const mName = document.getElementById('mpesaName').value.trim();
+            const phone = document.getElementById('mpesaPhone').value.replace(/\D/g, '');
+            if (!mName || phone.length < 10) {
+              status.textContent = 'Enter valid M-Pesa registered name and phone number.';
+              return;
+            }
+            ref = 'M-Pesa ' + phone.slice(-6);
+          } else {
+            const wallet = document.getElementById('cryptoWallet').value.trim();
+            const txid = document.getElementById('cryptoTxid').value.trim();
+            if (wallet.length < 20 || txid.length < 10) {
+              status.textContent = 'Enter valid TRC20 wallet address and TXID.';
+              return;
+            }
+            ref = 'USDT ' + txid.slice(0, 8) + '...';
+          }
+
+          status.textContent = 'Authorizing with payment gateway...';
+          setTimeout(() => {
+            if (state.cashierAction === 'deposit') state.realBalance += amt;
+            else state.realBalance -= amt;
+
+            state.transactions.unshift({
+              type: state.cashierAction === 'deposit' ? 'Deposit' : 'Withdrawal',
+              method: method.toUpperCase(),
+              ref,
+              amount: amt
+            });
+            updateAccountUI();
+            renderTables();
+            document.getElementById('cashierModal').classList.add('hidden');
+            showToast(`${state.cashierAction === 'deposit' ? 'Deposited' : 'Withdrew'} ${fmtMoney(amt)} (${ref}).`);
+          }, 700);
+        });
+
+        // User Auth Modal
+        document.getElementById('openAuthBtn').addEventListener('click', () => document.getElementById('authModal').classList.remove('hidden'));
+        document.getElementById('closeAuthBtn').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
+        document.getElementById('logoutUserBtn').addEventListener('click', () => {
+          state.currentUser = null;
+          localStorage.removeItem('dp_current_user');
+          syncUserBadge();
+        });
+
+        document.querySelectorAll('.auth-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.auth-tab-btn').forEach((b) => b.className = 'auth-tab-btn py-1.5 rounded text-slate-400');
+            btn.className = 'auth-tab-btn py-1.5 rounded bg-cyan-500 text-slate-950';
+            const t = btn.dataset.authTab;
+            document.getElementById('authEmailBox').classList.toggle('hidden', t !== 'email');
+            document.getElementById('authGoogleBox').classList.toggle('hidden', t !== 'google');
+            document.getElementById('authPhoneBox').classList.toggle('hidden', t !== 'phone');
+          });
+        });
+
+        document.getElementById('emailAuthSubmitBtn').addEventListener('click', () => {
+          const name = document.getElementById('authName').value.trim() || 'Trader';
+          const email = document.getElementById('authEmail').value.trim();
+          const pass = document.getElementById('authPass').value;
+          if (!email.includes('@') || pass.length < 6) {
+            document.getElementById('authFeedback').textContent = 'Enter a valid email and 6+ character password.';
+            return;
+          }
+          saveUserSession({ name, identifier: email, provider: 'Email' });
+          document.getElementById('authModal').classList.add('hidden');
+          showToast(`Signed in as ${email}`);
+        });
+
+        document.getElementById('googleAuthSubmitBtn').addEventListener('click', () => {
+          const gmail = document.getElementById('googleEmailInput').value.trim();
+          if (!gmail.includes('@')) {
+            document.getElementById('authFeedback').textContent = 'Enter your Google email address.';
+            return;
+          }
+          saveUserSession({ name: gmail.split('@')[0], identifier: gmail, provider: 'Google' });
+          document.getElementById('authModal').classList.add('hidden');
+          showToast(`Connected Google account ${gmail}`);
+        });
+
+        document.getElementById('sendOtpBtn').addEventListener('click', () => {
+          const phone = document.getElementById('phoneInput').value.replace(/\D/g, '');
+          if (phone.length < 10) {
+            document.getElementById('authFeedback').textContent = 'Enter a valid phone number.';
+            return;
+          }
+          state.generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+          document.getElementById('authFeedback').textContent = `Demo SMS OTP sent: ${state.generatedOtp}`;
+        });
+
+        document.getElementById('verifyOtpBtn').addEventListener('click', () => {
+          const phone = document.getElementById('phoneInput').value.trim();
+          const code = document.getElementById('otpInput').value.trim();
+          if (!state.generatedOtp || code !== state.generatedOtp) {
+            document.getElementById('authFeedback').textContent = 'Invalid OTP code.';
+            return;
+          }
+          saveUserSession({ name: phone, identifier: phone, provider: 'Phone' });
+          document.getElementById('authModal').classList.add('hidden');
+          showToast(`Verified phone ${phone}`);
+        });
+
+        // Server-side Admin Login
+        document.getElementById('openAdminBtn').addEventListener('click', () => document.getElementById('adminModal').classList.remove('hidden'));
+        document.getElementById('closeAdminBtn').addEventListener('click', () => document.getElementById('adminModal').classList.add('hidden'));
+
+        document.getElementById('adminSubmitLoginBtn').addEventListener('click', async () => {
+          const email = document.getElementById('adminEmailInput').value.trim();
+          const password = document.getElementById('adminPassInput').value;
+          const errEl = document.getElementById('adminLoginError');
+          errEl.textContent = '';
+
+          try {
+            const res = await fetch('/api/admin/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              errEl.textContent = data.error || 'Admin authentication failed.';
+              return;
+            }
+            state.adminToken = data.token;
+            document.getElementById('adminLoginForm').classList.add('hidden');
+            document.getElementById('adminPanelBody').classList.remove('hidden');
+            document.getElementById('admModeStat').textContent = state.accountMode.toUpperCase();
+            document.getElementById('admRealStat').textContent = fmtMoney(state.realBalance);
+            document.getElementById('admUsersStat').textContent = state.users.length;
+            document.getElementById('adminUsersList').innerHTML = state.users.length
+              ? state.users.map((u) => `<div class="p-2 rounded bg-[#131b2e] border border-slate-800">${u.name} (${u.identifier}) • ${u.provider}</div>`).join('')
+              : '<div class="text-slate-500">No registered users in browser storage yet.</div>';
+          } catch {
+            errEl.textContent = 'Unable to reach /api/admin/login on server.';
+          }
+        });
+
+        const canvas = document.getElementById('priceChart');
+        canvas.addEventListener('mousemove', (e) => {
+          const r = canvas.getBoundingClientRect();
+          state.mouseX = e.clientX - r.left;
+          state.mouseY = e.clientY - r.top;
+          drawChart();
+        });
+        canvas.addEventListener('mouseleave', () => {
+          state.mouseX = null;
+          state.mouseY = null;
+          drawChart();
+        });
+
+        window.addEventListener('resize', drawChart);
+      }
+
+      bindEvents();
+      syncUserBadge();
+      updateAccountUI();
+      updateQuotesHeader();
+      renderWatchlist();
+      renderTables();
+      drawChart();
+      setInterval(stepMarketTick, 1000);
+    })();
+  </script>
+</body>
+</html>
